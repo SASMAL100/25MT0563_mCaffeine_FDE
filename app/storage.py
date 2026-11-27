@@ -25,8 +25,10 @@ class S3Storage:
     def __init__(self, bucket, client=None):
         if client is None:
             import boto3
+            from botocore.config import Config
 
-            client = boto3.client("s3")
+            # Supabase serves buckets as paths (/bucket/key), not as subdomains.
+            client = boto3.client("s3", config=Config(s3={"addressing_style": "path"}))
         self.bucket = bucket
         self.s3 = client
 
