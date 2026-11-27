@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% macro err(key) %}{% if errors and errors.get(key) %}<span class="err">{{ errors.get(key) }}</span>{% endif %}{% endmacro %}
+{% block content %}
+<h2>{{ 'New purchase order' if po is none else 'Edit ' ~ (po.po_number or 'draft') }}</h2>
+{% if po %}
+<p>
+  Status: <span class="badge">{{ po.status }}</span> &nbsp;
+  Source: {{ 'PDF text layer' if po.extraction_method == 'text_layer' else 'entered by hand' }}
+  {% if po.pdf_key %}&nbsp;·&nbsp;<a href="{{ url_for('web.pdf', po_id=po.id) }}" target="_blank">Original PDF</a>{% endif %}
+</p>
+{% endif %}
+{% for note in notes %}<p><em>{{ note }}</em></p>{% endfor %}
+{% if errors %}<div class="flash error">Some fields need fixing. They are highlighted below. You can save a draft now, but it cannot be submitted until these are fixed.</div>{% endif %}
+
+<form method="post" enctype="multipart/form-data"
+      action="{{ url_for('web.new_submit') if po is none else url_for('web.edit_submit', po_id=po.id) }}">
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+
+  {% if po is none %}
+  <div class="card">
+    <strong>Option 1: upload a PO PDF.</strong> Digital PDFs are read automatically. If you attach a PDF, the fields below are ignored.
+    <br><input type="file" name="pdf" accept="application/pdf">
+  </div>
+  <p><strong>Option 2: type the details.</strong></p>
+  {% endif %}
+
+  <table>
+    <tr>
+      <th>PO number</th>
+      <td><input name="po_number" value="{{ header.po_number }}" class="{{ 'bad' if errors.get('po_number') }}">{{ err('po_number') }}</td>
+      <th>PO date (DD-MM-YYYY)</th>
+      <td><input name="po_date" value="{{ header.po_date }}" class="{{ 'bad' if errors.get('po_date') }}">{{ err('po_date') }}</td>
+    </tr>
+    <tr>
+      <th>Vendor</th>
+      <td><input name="vendor_name" value="{{ header.vendor_name }}" size="30" class="{{ 'bad' if errors.get('vendor_name') }}">{{ err('vendor_name') }}</td>
+      <th>PO total (₹)</th>
+      <td><input name="total" value="{{ header.total }}" class="{{ 'bad' if errors.get('total') }}">{{ err('total') }}</td>
+    </tr>
+  </table>
+
+  <h3>Line items</h3>
+  <table>
+    <tr><th>#</th><th>SKU</th><th>Description</th><th>Qty</th><th>Unit price (₹)</th><th>Line total (₹)</th></tr>
+    {% for r in rows %}{% set i = loop.index0 %}
+    <tr>
+      <td>{{ i + 1 }}</td>
+      <td><input name="sku" value="{{ r.sku }}" size="9"></td>
+      <td><input name="description" value="{{ r.description }}" size="30"></td>
+      <td><input name="quantity" value="{{ r.quantity }}" size="6" class="{{ 'bad' if errors.get('line%d.quantity' % i) }}">{{ err('line%d.quantity' % i) }}</td>
+      <td><input name="unit_price" value="{{ r.unit_price }}" size="10" class="{{ 'bad' if errors.get('line%d.unit_price' % i) }}">{{ err('line%d.unit_price' % i) }}</td>
+      <td><input name="line_total" value="{{ r.line_total }}" size="12" class="{{ 'bad' if errors.get('line%d.line_total' % i) }}">{{ err('line%d.line_total' % i) }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  <p>Amounts: type plain numbers such as 124500.00. Rows left empty are ignored.</p>
+  <button type="submit">{{ 'Create draft' if po is none else 'Save draft' }}</button>
+  {% if po %}<a href="{{ url_for('web.detail', po_id=po.id) }}">Back to PO</a>{% endif %}
+</form>
+{% endblock %}

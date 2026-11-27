@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block content %}
+<div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:8px;">
+  <div>
+    <h2>{{ po.po_number or 'PO without a number yet' }}</h2>
+    <p>
+      Status: <span class="badge">{{ po.status }}</span> &nbsp;
+      Creator: {{ po.creator.username }} &nbsp;
+      Source: {{ 'PDF text layer' if po.extraction_method == 'text_layer' else 'entered by hand' }}
+      {% if po.pdf_key %}&nbsp;·&nbsp;<a href="{{ url_for('web.pdf', po_id=po.id) }}" target="_blank">Original PDF</a>{% endif %}
+    </p>
+  </div>
+  <div>
+    {% if can_edit %}<a class="btn" href="{{ url_for('web.edit_form', po_id=po.id) }}">Edit</a>{% endif %}
+    {% if can_submit %}
+    <form method="post" action="{{ url_for('web.submit', po_id=po.id) }}" style="display:inline">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <button type="submit">Submit for approval</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+{% if errors %}
+<div class="card" style="border-color:#c0392b">
+  <strong>Problems to fix</strong>
+  <ul>{% for key, message in errors.items() %}<li>{{ message }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+{% for note in notes %}<p><em>{{ note }}</em></p>{% endfor %}
+
+<table>
+  <tr><th>PO date</th><td>{{ fmt_date(po.po_date) }}</td><th>Vendor</th><td>{{ po.vendor_name or '' }}</td></tr>
+  <tr><th>PO total</th><td class="num">{{ fmt_inr(po.total_paise) }}</td><th></th><td></td></tr>
+</table>
+
+<h3>Line items</h3>
+{% if po.lines %}
+<table>
+  <tr><th>SKU</th><th>Description</th><th class="num">Qty</th><th class="num">Unit price</th><th class="num">Line total</th></tr>
+  {% for line in po.lines %}
+  <tr>
+    <td>{{ line.sku or '' }}</td><td>{{ line.description or '' }}</td>
+    <td class="num">{{ line.quantity if line.quantity is not none else '' }}</td>
+    <td class="num">{{ fmt_inr(line.unit_price_paise) }}</td>
+    <td class="num">{{ fmt_inr(line.line_total_paise) }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}
+<p>No line items.</p>
+{% endif %}
+
+{% if can_decide %}
+<div class="card">
+  <h3>Decision</h3>
+  <form method="post" action="{{ url_for('web.approve', po_id=po.id) }}" style="margin-bottom:10px">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <input name="remark" placeholder="Optional remark" size="40">
+    <button type="submit">Approve</button>
+  </form>
+  <form method="post" action="{{ url_for('web.reject', po_id=po.id) }}">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <input name="remark" placeholder="Reason (required)" size="40" required>
+    <button type="submit">Reject</button>
+  </form>
+</div>
+{% endif %}
+
+<h3>Action history</h3>
+{% if po.history %}
+<table>
+  <tr><th>When (UTC)</th><th>Who</th><th>Action</th><th>From → to</th><th>Remark</th></tr>
+  {% for h in po.history %}
+  <tr>
+    <td>{{ h.at.strftime('%d-%m-%Y %H:%M:%S') }}</td>
+    <td>{{ h.actor.username }}</td>
+    <td>{{ h.action }}</td>
+    <td>{{ h.from_status }} → {{ h.to_status }}</td>
+    <td>{{ h.remark or '' }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}
+<p>No actions yet.</p>
+{% endif %}
+{% endblock %}

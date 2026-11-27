@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block content %}
+<div style="display:flex; justify-content:space-between; align-items:center;">
+  <h2>Purchase orders</h2>
+  {% if g.user.has_role('creator') %}<a class="btn" href="{{ url_for('web.new_form') }}">+ New PO</a>{% endif %}
+</div>
+{% if pos %}
+<table>
+  <tr><th>PO number</th><th>Vendor</th><th>PO date</th><th class="num">Total</th><th>Status</th><th>Creator</th><th>Last change</th></tr>
+  {% for po in pos %}
+  <tr>
+    <td><a href="{{ url_for('web.detail', po_id=po.id) }}">{{ po.po_number or '(no number yet)' }}</a></td>
+    <td>{{ po.vendor_name or '' }}</td>
+    <td>{{ fmt_date(po.po_date) }}</td>
+    <td class="num">{{ fmt_inr(po.total_paise) }}</td>
+    <td><span class="badge">{{ po.status }}</span></td>
+    <td>{{ po.creator.username }}</td>
+    <td>{{ po.updated_at.strftime('%d-%m-%Y %H:%M') }} UTC</td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}
+<p>No purchase orders to show yet.</p>
+{% endif %}
+{% endblock %}

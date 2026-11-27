@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h2>{{ code }}</h2>
+  <p>{{ message }}</p>
+  <p><a href="{{ url_for('web.list_pos') }}">Back to purchase orders</a></p>
+</div>
+{% endblock %}
