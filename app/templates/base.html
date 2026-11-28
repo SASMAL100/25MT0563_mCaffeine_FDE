@@ -3,41 +3,132 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>PO Tool · PEP Brands</title>
+  <title>PO Workflow</title>
   <style>
-    body { font-family: system-ui, sans-serif; margin: 0; color: #222; background: #fafafa; }
-    header { background: #1f3a5f; color: #fff; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
-    header a { color: #fff; }
+    :root {
+      --ink: #1e2430; --muted: #64748b; --line: #e2e8f0; --bg: #f1f5f9;
+      --card: #ffffff; --brand: #1e40af; --brand-dark: #1e3a8a;
+      --ok: #15803d; --bad: #b91c1c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      margin: 0; color: var(--ink); background: var(--bg); line-height: 1.5;
+    }
+    header {
+      background: linear-gradient(120deg, #0f172a 0%, #1e3a8a 100%);
+      color: #fff; padding: 14px 28px;
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 12px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, .25);
+    }
+    header .title { font-weight: 700; font-size: 1.05rem; letter-spacing: .2px; }
+    header .who { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; font-size: .92rem; }
+    header .role { background: rgba(255,255,255,.14); padding: 1px 8px; border-radius: 999px; font-size: .8rem; }
+    header a { color: #bfdbfe; font-weight: 600; text-decoration: none; }
+    header a:hover { color: #fff; text-decoration: underline; }
     header form { display: inline; }
-    header button { background: transparent; color: #fff; border: 1px solid #fff; border-radius: 4px; }
-    main { padding: 20px; max-width: 1100px; margin: auto; }
-    table { border-collapse: collapse; width: 100%; margin: 8px 0 16px; background: #fff; }
-    th, td { border-bottom: 1px solid #e2e2e2; padding: 6px 8px; text-align: left; vertical-align: top; }
-    input, textarea, select { padding: 5px; font: inherit; }
-    input.bad, textarea.bad { border: 2px solid #c0392b; background: #fdecea; }
-    .err { color: #c0392b; font-size: .85em; display: block; }
-    .flash { padding: 8px 12px; border-radius: 4px; margin: 8px 0; }
-    .flash.ok { background: #e8f5e9; }
-    .flash.warn { background: #fff8e1; }
-    .flash.error { background: #fdecea; }
-    .badge { padding: 2px 8px; border-radius: 10px; background: #e6e9ef; font-size: .85em; }
+    header button {
+      background: rgba(255,255,255,.12); color: #fff;
+      border: 1px solid rgba(255,255,255,.35); border-radius: 6px; padding: 5px 12px;
+    }
+    header button:hover { background: rgba(255,255,255,.22); }
+
+    main { max-width: 1100px; margin: 28px auto; padding: 0 20px; }
+    h2 { margin: .2em 0 .3em; font-size: 1.5rem; letter-spacing: -.01em; }
+    h3 { margin: 1.4em 0 .5em; font-size: 1.1rem; }
+    .page-head { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; margin-bottom: 8px; }
+    .sub { color: var(--muted); font-size: .92rem; }
+    .meta { display: flex; gap: 16px; flex-wrap: wrap; color: var(--muted); font-size: .92rem; margin: 6px 0 4px; align-items: center; }
+    .actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .actions + .actions { margin-top: 10px; }
+
+    table {
+      border-collapse: separate; border-spacing: 0; width: 100%;
+      margin: 8px 0 18px; background: var(--card);
+      border: 1px solid var(--line); border-radius: 10px; overflow: hidden;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, .05);
+    }
+    th, td { padding: 10px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); font-size: .94rem; }
+    th { background: #f8fafc; color: #475569; font-weight: 600; font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; }
+    tr:last-child td { border-bottom: none; }
+    tbody tr:hover td { background: #f8fbff; }
+    td a { color: var(--brand); font-weight: 600; text-decoration: none; }
+    td a:hover { text-decoration: underline; }
     .num { text-align: right; font-variant-numeric: tabular-nums; }
-    button, .btn { padding: 6px 12px; cursor: pointer; }
-    .card { background: #fff; border: 1px solid #e2e2e2; border-radius: 6px; padding: 14px; margin: 12px 0; }
+
+    input, textarea, select {
+      padding: 7px 10px; font: inherit; border: 1px solid #cbd5e1;
+      border-radius: 6px; background: #fff; max-width: 100%;
+    }
+    input:focus, textarea:focus, select:focus { outline: 2px solid #bfdbfe; border-color: var(--brand); }
+    input.bad, textarea.bad { border: 2px solid var(--bad); background: #fef2f2; }
+    .err { color: var(--bad); font-size: .82em; display: block; margin-top: 3px; }
+
+    .flash { padding: 10px 14px; border-radius: 8px; margin: 10px 0; border: 1px solid; font-size: .94rem; }
+    .flash.ok { background: #f0fdf4; border-color: #bbf7d0; color: #14532d; }
+    .flash.warn { background: #fffbeb; border-color: #fde68a; color: #78350f; }
+    .flash.error { background: #fef2f2; border-color: #fecaca; color: #7f1d1d; }
+
+    .badge {
+      display: inline-block; padding: 2px 10px; border-radius: 999px;
+      font-size: .76rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+      background: #e2e8f0; color: #334155;
+    }
+    .badge.s-draft { background: #e2e8f0; color: #334155; }
+    .badge.s-submitted { background: #dbeafe; color: #1e40af; }
+    .badge.s-approved { background: #dcfce7; color: #166534; }
+    .badge.s-rejected { background: #fee2e2; color: #991b1b; }
+
+    button, .btn {
+      display: inline-block; padding: 8px 16px; cursor: pointer; border-radius: 8px;
+      border: 1px solid var(--brand); background: var(--brand); color: #fff;
+      font: inherit; font-weight: 600; text-decoration: none;
+    }
+    button:hover, .btn:hover { background: var(--brand-dark); }
+    button.approve { background: var(--ok); border-color: var(--ok); }
+    button.approve:hover { background: #166534; }
+    button.reject { background: var(--bad); border-color: var(--bad); }
+    button.reject:hover { background: #991b1b; }
+    .btn-block { width: 100%; text-align: center; }
+
+    .card {
+      background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+      padding: 18px 20px; margin: 14px 0; box-shadow: 0 1px 3px rgba(15, 23, 42, .05);
+    }
+    .card.danger { border-color: #fecaca; background: #fffafa; }
+    .card h3:first-child { margin-top: 0; }
+
+    .empty {
+      background: var(--card); border: 1px dashed #cbd5e1; border-radius: 12px;
+      padding: 32px; text-align: center; color: var(--muted);
+    }
+
+    .login-wrap { min-height: 70vh; display: flex; align-items: center; justify-content: center; }
+    .login-card { width: 100%; max-width: 380px; }
+    .login-card input { width: 100%; }
+    .login-card label { display: block; font-size: .92rem; color: #334155; font-weight: 600; }
+    .login-card p { margin: 14px 0; }
+
+    @media (max-width: 700px) {
+      header { padding: 12px 16px; }
+      main { padding: 0 12px; margin-top: 18px; }
+      th, td { padding: 8px; }
+    }
   </style>
 </head>
 <body>
 <header>
-  <strong>PEP Brands · PO Tool</strong>
+  <div class="title">PO Workflow</div>
   {% if g.user %}
-  <span>
-    {{ g.user.username }} ({{ g.user.roles }}) &nbsp;
-    <a href="{{ url_for('web.list_pos') }}">Purchase orders</a> &nbsp;
+  <div class="who">
+    <span>{{ g.user.username }} <span class="role">{{ g.user.roles }}</span></span>
+    <a href="{{ url_for('web.list_pos') }}">Purchase orders</a>
     <form method="post" action="{{ url_for('web.logout') }}">
       <input type="hidden" name="csrf" value="{{ csrf_token() }}">
       <button type="submit">Log out</button>
     </form>
-  </span>
+  </div>
   {% endif %}
 </header>
 <main>

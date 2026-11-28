@@ -1,12 +1,15 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="card" style="max-width: 360px;">
-  <h2>Log in</h2>
-  {% if error %}<div class="flash error">{{ error }}</div>{% endif %}
-  <form method="post" action="{{ url_for('web.login') }}">
-    <p><label>Username<br><input name="username" autocomplete="username" required autofocus></label></p>
-    <p><label>Password<br><input name="password" type="password" autocomplete="current-password" required></label></p>
-    <button type="submit">Log in</button>
-  </form>
+<div class="login-wrap">
+  <div class="card login-card">
+    <h2>Log in</h2>
+    <div class="sub">Sign in to create and review purchase orders.</div>
+    {% if error %}<div class="flash error">{{ error }}</div>{% endif %}
+    <form method="post" action="{{ url_for('web.login') }}">
+      <p><label>Username<input name="username" autocomplete="username" required autofocus></label></p>
+      <p><label>Password<input name="password" type="password" autocomplete="current-password" required></label></p>
+      <button type="submit" class="btn-block">Log in</button>
+    </form>
+  </div>
 </div>
 {% endblock %}

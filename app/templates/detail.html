@@ -1,19 +1,19 @@
 {% extends "base.html" %}
 {% block content %}
-<div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:8px;">
+<div class="page-head">
   <div>
     <h2>{{ po.po_number or 'PO without a number yet' }}</h2>
-    <p>
-      Status: <span class="badge">{{ po.status }}</span> &nbsp;
-      Creator: {{ po.creator.username }} &nbsp;
-      Source: {{ 'PDF text layer' if po.extraction_method == 'text_layer' else 'entered by hand' }}
-      {% if po.pdf_key %}&nbsp;·&nbsp;<a href="{{ url_for('web.pdf', po_id=po.id) }}" target="_blank">Original PDF</a>{% endif %}
-    </p>
+    <div class="meta">
+      <span>Status: <span class="badge s-{{ po.status|lower }}">{{ po.status }}</span></span>
+      <span>Creator: {{ po.creator.username }}</span>
+      <span>Source: {{ 'PDF text layer' if po.extraction_method == 'text_layer' else 'entered by hand' }}</span>
+      {% if po.pdf_key %}<a href="{{ url_for('web.pdf', po_id=po.id) }}" target="_blank">Original PDF</a>{% endif %}
+    </div>
   </div>
-  <div>
+  <div class="actions">
     {% if can_edit %}<a class="btn" href="{{ url_for('web.edit_form', po_id=po.id) }}">Edit</a>{% endif %}
     {% if can_submit %}
-    <form method="post" action="{{ url_for('web.submit', po_id=po.id) }}" style="display:inline">
+    <form method="post" action="{{ url_for('web.submit', po_id=po.id) }}">
       <input type="hidden" name="csrf" value="{{ csrf_token() }}">
       <button type="submit">Submit for approval</button>
     </form>
@@ -22,12 +22,12 @@
 </div>
 
 {% if errors %}
-<div class="card" style="border-color:#c0392b">
-  <strong>Problems to fix</strong>
+<div class="card danger">
+  <h3>Problems to fix</h3>
   <ul>{% for key, message in errors.items() %}<li>{{ message }}</li>{% endfor %}</ul>
 </div>
 {% endif %}
-{% for note in notes %}<p><em>{{ note }}</em></p>{% endfor %}
+{% for note in notes %}<p class="sub"><em>{{ note }}</em></p>{% endfor %}
 
 <table>
   <tr><th>PO date</th><td>{{ fmt_date(po.po_date) }}</td><th>Vendor</th><td>{{ po.vendor_name or '' }}</td></tr>
@@ -48,21 +48,21 @@
   {% endfor %}
 </table>
 {% else %}
-<p>No line items.</p>
+<div class="empty">No line items.</div>
 {% endif %}
 
 {% if can_decide %}
 <div class="card">
   <h3>Decision</h3>
-  <form method="post" action="{{ url_for('web.approve', po_id=po.id) }}" style="margin-bottom:10px">
+  <form method="post" action="{{ url_for('web.approve', po_id=po.id) }}" class="actions">
     <input type="hidden" name="csrf" value="{{ csrf_token() }}">
     <input name="remark" placeholder="Optional remark" size="40">
-    <button type="submit">Approve</button>
+    <button type="submit" class="approve">Approve</button>
   </form>
-  <form method="post" action="{{ url_for('web.reject', po_id=po.id) }}">
+  <form method="post" action="{{ url_for('web.reject', po_id=po.id) }}" class="actions">
     <input type="hidden" name="csrf" value="{{ csrf_token() }}">
     <input name="remark" placeholder="Reason (required)" size="40" required>
-    <button type="submit">Reject</button>
+    <button type="submit" class="reject">Reject</button>
   </form>
 </div>
 {% endif %}
@@ -82,6 +82,6 @@
   {% endfor %}
 </table>
 {% else %}
-<p>No actions yet.</p>
+<div class="empty">No actions yet.</div>
 {% endif %}
 {% endblock %}

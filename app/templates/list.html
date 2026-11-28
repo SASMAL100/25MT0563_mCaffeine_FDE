@@ -1,7 +1,10 @@
 {% extends "base.html" %}
 {% block content %}
-<div style="display:flex; justify-content:space-between; align-items:center;">
-  <h2>Purchase orders</h2>
+<div class="page-head">
+  <div>
+    <h2>Purchase orders</h2>
+    <div class="sub">Create, submit and track purchase orders.</div>
+  </div>
   {% if g.user.has_role('creator') %}<a class="btn" href="{{ url_for('web.new_form') }}">+ New PO</a>{% endif %}
 </div>
 {% if pos %}
@@ -13,13 +16,13 @@
     <td>{{ po.vendor_name or '' }}</td>
     <td>{{ fmt_date(po.po_date) }}</td>
     <td class="num">{{ fmt_inr(po.total_paise) }}</td>
-    <td><span class="badge">{{ po.status }}</span></td>
+    <td><span class="badge s-{{ po.status|lower }}">{{ po.status }}</span></td>
     <td>{{ po.creator.username }}</td>
     <td>{{ po.updated_at.strftime('%d-%m-%Y %H:%M') }} UTC</td>
   </tr>
   {% endfor %}
 </table>
 {% else %}
-<p>No purchase orders to show yet.</p>
+<div class="empty">No purchase orders to show yet.</div>
 {% endif %}
 {% endblock %}
