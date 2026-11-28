@@ -10,10 +10,12 @@ Passwords are set with `SEED_PASSWORD` when you run `seed.py`. The shared passwo
 
 | Login | Password | Role | Use it to test |
 |---|---|---|---|
-| creator1 | (shared separately) | Creator | Own POs; PO-2026-001 and PO-2026-005 are approved |
-| creator2 | (shared separately) | Creator | Cannot see creator1's POs; PO-2026-003 has a total mismatch and cannot be submitted |
-| approver1 | (shared separately) | Approver | Approves or rejects any SUBMITTED PO |
+| creator1 | (shared separately) | Creator | Own POs: PO-2026-001 is submitted; the garbled sample is a manual draft with no number yet |
+| creator2 | (shared separately) | Creator | Cannot open creator1's POs (404); PO-2026-003 is a draft with a total mismatch, so it cannot be submitted |
+| approver1 | (shared separately) | Approver | Approves or rejects PO-2026-001. Drafts are hidden (404) |
 | lead1 | (shared separately) | Creator + Approver | Can create and submit, but cannot decide on own POs |
+
+Nothing is approved by the seed. Approve a PO yourself to test the APPROVED state.
 
 ## What works
 
@@ -26,12 +28,20 @@ Passwords are set with `SEED_PASSWORD` when you run `seed.py`. The shared passwo
 
 ## Sample data
 
-`seed.py` loads three of the four sample PDFs:
-- sample 1: submitted by creator1 (PO-2026-001)
-- sample 4: unreadable scan, typed in by hand by creator1 (PO-2026-005)
-- sample 2: total mismatch, saved as a draft by creator2 (PO-2026-003)
+`seed.py` loads three of the four sample PDFs. It only creates records; it does not approve anything.
+- sample 1: PO-2026-001, submitted by creator1, waiting for an approver
+- sample 4: unreadable scan, saved as a manual draft by creator1. It has no readable PO number, so creator1 types one in.
+- sample 2: PO-2026-003, a draft by creator2 with a total that does not match its lines, so it cannot be submitted until fixed
 
 Sample 3 is a re-sent copy of sample 1 with the same PO number. Uploading it is refused with "This PO number already exists.", and no new PO is created.
+
+## How the readable-PDF check works
+
+`parser.looks_readable()` decides whether a PDF's text layer can be trusted. Both tests must pass:
+1. The text contains PO wording, such as "Purchase Order", "PO Number", "P.O. #" or "Order No".
+2. At least 95% of the non-space characters are plausible: letters, digits, common punctuation, or ₹. Garbled text from a scan has many stray symbols, so it fails.
+
+If either test fails, the PDF is still stored, the method is set to manual, the user sees "no readable text layer", and no values are taken from the text. The user types them in. If both pass, `extract_po` reads the PO number, date, vendor, total and line rows, and the usual checks apply.
 
 ## Run locally
 
@@ -94,7 +104,7 @@ All checks are in `services.py` and `views.py`. Templates only hide buttons.
 | Only approvers approve or reject | 403 | `views.require_role` on the approve and reject routes |
 | Nobody decides on a PO they created | 403 | `services.decide` |
 | Creator edits or submits only own POs, only in DRAFT or REJECTED | 403 / 409 | `services._require_editable`, `services.submit` |
-| Another creator's PO by ID | **404** | `services.load_visible` |
+| Another creator's PO by ID, or a DRAFT the viewer cannot see | **404** | `services.load_visible` (also used by approve and reject) |
 | Approve or reject only when SUBMITTED | 409 | `services.decide`, plus a conditional `UPDATE` in `_transition` |
 | Rejection needs a reason | 400 | `services.decide` |
 | Submit blocked by failed checks | 422 | `services.submit` |
@@ -103,7 +113,7 @@ All checks are in `services.py` and `views.py`. Templates only hide buttons.
 
 **Why 404 for other creators' POs:** a 404 does not confirm that a PO number exists, so creators cannot discover other people's PO numbers by trying IDs. The brief allows either 403 or 404.
 
-**Why approve and reject check the role before looking up the PO:** non-approvers get 403 whether or not the PO exists, so they cannot probe for PO numbers that way.
+**Why approve and reject check the role before looking up the PO:** non-approvers get 403 whether or not the PO exists, so they cannot probe for PO numbers that way. Approvers then get the same 404 as everyone else for POs they cannot see, including drafts.
 
 ## Key decisions
 
@@ -113,6 +123,7 @@ All checks are in `services.py` and `views.py`. Templates only hide buttons.
 - **Append-only history:** the app only inserts into `history`. A database trigger that blocks updates and deletes would enforce this even against direct database access. That is not added yet.
 - **Sessions:** signed, HttpOnly, SameSite=Lax cookies. Forms carry a CSRF token once logged in.
 - **Libraries:** Flask, Flask-SQLAlchemy, bcrypt, pypdf (text layer, layout mode), boto3 (S3-compatible storage), gunicorn, psycopg 3.
+- **Failed saves clean up:** if the database write fails after the PDF is stored, the PDF is deleted from storage, so no orphaned files are left behind.
 - **Templates and starter code:** none. Everything here was written for this assignment.
 
 ## Known limitations and next steps
@@ -121,6 +132,6 @@ All checks are in `services.py` and `views.py`. Templates only hide buttons.
 - **Login:** no rate limiting or lockout. Next: limit login attempts per IP and username.
 - **Schema changes:** `db.create_all()` only creates missing tables. A real change needs Alembic migrations.
 - **Downloads:** PDFs are streamed through the app. Signed short-lived URLs from a private bucket would be better for large files.
-- **Tests:** 22 tests cover the parser, checks, and the permission and workflow rules, using the four sample PDFs.
+- **Tests:** 24 tests cover the parser, checks, and the permission and workflow rules, using the sample PDFs. Run with `pytest -q`.
 - **Hosting:** free tiers sleep when idle, so the first request can be slow. Neon and Supabase may pause after inactivity.
-- **AI use:** see the separate AI transcript file.
+- **AI use:** share link to the conversation: https://claude.ai/share/06054016-87b3-4fe0-97ef-f356b0a9078d. The unedited export is in `ai-session/`. File name: [FILL IN after export]
