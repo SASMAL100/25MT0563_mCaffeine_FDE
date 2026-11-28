@@ -1,19 +1,19 @@
 # PEP Brands PO Tool (FDE assignment)
 
-**Admission number:** <AdmissionNumber>
-**Full name:** <Full Name>
-**Live URL:** <not deployed yet. Fill in after deploying>
+**Admission number:** 25MT0563
+**Full name:** Sumit Sasmal
+**Live URL:** https://two5mt0563-mcaffeine-fde.onrender.com
 
 ## Test logins
 
-Passwords are set with `SEED_PASSWORD` when you run `seed.py`. Write the shared password here before you submit.
+Passwords are set with `SEED_PASSWORD` when you run `seed.py`. The shared password is sent separately and is not stored in this file.
 
 | Login | Password | Role | Use it to test |
 |---|---|---|---|
-| creator1 | <SEED_PASSWORD> | Creator | Own POs; sees PO-2026-001 (submitted) and a scanned draft |
-| creator2 | <SEED_PASSWORD> | Creator | Cannot see creator1's POs; has a total-mismatch draft |
-| approver1 | <SEED_PASSWORD> | Approver | Approves or rejects any SUBMITTED PO |
-| lead1 | <SEED_PASSWORD> | Creator + Approver | Can create and submit, but cannot decide on own POs |
+| creator1 | (shared separately) | Creator | Own POs; PO-2026-001 and PO-2026-005 are approved |
+| creator2 | (shared separately) | Creator | Cannot see creator1's POs; PO-2026-003 has a total mismatch and cannot be submitted |
+| approver1 | (shared separately) | Approver | Approves or rejects any SUBMITTED PO |
+| lead1 | (shared separately) | Creator + Approver | Can create and submit, but cannot decide on own POs |
 
 ## What works
 
@@ -26,9 +26,16 @@ Passwords are set with `SEED_PASSWORD` when you run `seed.py`. Write the shared 
 
 ## Sample data
 
-`seed.py` loads three of the four sample PDFs: sample 1 (submitted by creator1), sample 4 (unreadable, manual draft by creator1), and sample 2 (total-mismatch draft by creator2). Sample 3 is the duplicate of sample 1, so it is refused on upload.
+`seed.py` loads three of the four sample PDFs:
+- sample 1: submitted by creator1 (PO-2026-001)
+- sample 4: unreadable scan, typed in by hand by creator1 (PO-2026-005)
+- sample 2: total mismatch, saved as a draft by creator2 (PO-2026-003)
+
+Sample 3 is a re-sent copy of sample 1 with the same PO number. Uploading it is refused with "This PO number already exists.", and no new PO is created.
 
 ## Run locally
+
+macOS / Linux:
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
@@ -40,10 +47,22 @@ gunicorn wsgi:app             # or: python -m flask --app wsgi run
 pytest -q
 ```
 
-## Deploy (Render, Neon, Supabase Storage or R2)
+Windows (PowerShell):
+
+```powershell
+py -m venv .venv
+.venv\Scripts\activate
+py -m pip install -r requirements.txt
+$env:APP_ENV="development"
+$env:SEED_PASSWORD="choose-10-plus-chars"
+py seed.py
+py -m pytest -q
+```
+
+## Deploy (Render, Neon, Supabase Storage)
 
 1. Create a Neon Postgres database. Put its URL in `DATABASE_URL`.
-2. Create a private bucket (Supabase Storage, Cloudflare R2 or S3). Set `S3_BUCKET`, the `AWS_*` variables and `AWS_ENDPOINT_URL` for non-AWS storage.
+2. Create a private bucket in Supabase Storage (S3 protocol). Set `S3_BUCKET`, the `AWS_*` variables and `AWS_ENDPOINT_URL` for non-AWS storage. The app uses path-style addressing, which Supabase requires.
 3. On Render, create a Web Service from the repo. Build command: `pip install -r requirements.txt`. Start command: `gunicorn wsgi:app`. Health check path: `/health`.
 4. Set `SECRET_KEY`, `DATABASE_URL`, `S3_BUCKET` and the storage keys in Render's environment settings. Do not set `APP_ENV=development`.
 5. Run `seed.py` once against the production database with `SEED_PASSWORD` set.
@@ -78,6 +97,7 @@ All checks are in `services.py` and `views.py`. Templates only hide buttons.
 | Another creator's PO by ID | **404** | `services.load_visible` |
 | Approve or reject only when SUBMITTED | 409 | `services.decide`, plus a conditional `UPDATE` in `_transition` |
 | Rejection needs a reason | 400 | `services.decide` |
+| Submit blocked by failed checks | 422 | `services.submit` |
 | Duplicate PO number | 409 (no owner shown) | `services.check_values` and the DB unique constraint |
 | Form post without CSRF token | 400 | `views.csrf_guard` |
 
