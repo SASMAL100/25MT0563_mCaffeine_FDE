@@ -18,6 +18,12 @@ class LocalStorage:
         with open(os.path.join(self.root, key), "rb") as handle:
             return handle.read()
 
+    def delete(self, key):
+        try:
+            os.remove(os.path.join(self.root, key))
+        except FileNotFoundError:
+            pass
+
 
 class S3Storage:
     """Works with AWS S3, Cloudflare R2, Supabase Storage (S3 mode) and similar. Private bucket."""
@@ -39,6 +45,9 @@ class S3Storage:
 
     def get(self, key):
         return self.s3.get_object(Bucket=self.bucket, Key=key)["Body"].read()
+
+    def delete(self, key):
+        self.s3.delete_object(Bucket=self.bucket, Key=key)
 
 
 def get_storage():

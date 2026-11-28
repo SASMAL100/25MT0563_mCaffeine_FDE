@@ -155,9 +155,14 @@ def create_from_pdf(user, data, filename):
     if header["po_number"] and db.session.query(PO.id).filter(PO.po_number == header["po_number"]).first():
         return None, DUPLICATE_MSG  # the message does not say whose PO it is
 
-    pdf = (get_storage().put(data), _safe_name(filename))
+    storage = get_storage()
+    key = storage.put(data)
     method = "text_layer" if info["readable"] else "manual"
-    po = create_draft(user, header, lines, method=method, pdf=pdf)
+    try:
+        po = create_draft(user, header, lines, method=method, pdf=(key, _safe_name(filename)))
+    except Exception:  # the row was not saved, so remove the PDF we just stored
+        storage.delete(key)
+        raise
     return po, info["message"]
 
 

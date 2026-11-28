@@ -212,7 +212,7 @@ def submit(po_id):
 @login_required
 def approve(po_id):
     require_role("approver")
-    po = db.get_or_404(PO, po_id)
+    po = services.load_visible(g.user, po_id)  # DRAFT POs are hidden from approvers: 404
     services.decide(g.user, po, "APPROVED", request.form.get("remark"))
     flash("Approved.", "ok")
     return redirect(url_for("web.detail", po_id=po.id))
@@ -222,7 +222,7 @@ def approve(po_id):
 @login_required
 def reject(po_id):
     require_role("approver")
-    po = db.get_or_404(PO, po_id)
+    po = services.load_visible(g.user, po_id)  # DRAFT POs are hidden from approvers: 404
     services.decide(g.user, po, "REJECTED", request.form.get("remark"))
     flash("Rejected. The creator can fix it and resubmit.", "ok")
     return redirect(url_for("web.detail", po_id=po.id))
