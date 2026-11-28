@@ -134,4 +134,4 @@ All checks are in `services.py` and `views.py`. Templates only hide buttons.
 - **Downloads:** PDFs are streamed through the app. Signed short-lived URLs from a private bucket would be better for large files.
 - **Tests:** 24 tests cover the parser, checks, and the permission and workflow rules, using the sample PDFs. Run with `pytest -q`.
 - **Hosting:** free tiers sleep when idle, so the first request can be slow. Neon and Supabase may pause after inactivity.
-- **AI use:** share link to the conversation: https://claude.ai/share/06054016-87b3-4fe0-97ef-f356b0a9078d. The unedited export is in `ai-session/`. File name: [FILL IN after export]
+- **AI use:** share link to the conversation: https://claude.ai/share/06054016-87b3-4fe0-97ef-f356b0a9078d. The unedited export is in `ai-session/`. File name: [AI transcript.pdf]
