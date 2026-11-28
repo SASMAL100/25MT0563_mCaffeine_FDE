@@ -202,3 +202,36 @@ def test_duplicate_number_cannot_be_saved_on_edit(app):
                                                      "vendor_name": "X", "total": "10.00"})
     assert resp.status_code == 409
     assert "already exists" in resp.get_data(as_text=True)
+
+
+def test_approver_gets_404_for_a_draft_po(app):
+    creator = Session(app, "creator2")
+    creator.upload("sample_2_mismatch.pdf")
+    po_id, status = po_by_number(app, "PO-2026-003")
+    assert status == "DRAFT"
+    approver = Session(app, "approver1")
+    assert approver.post(f"/pos/{po_id}/approve").status_code == 404
+    assert approver.post(f"/pos/{po_id}/reject", data={"remark": "no"}).status_code == 404
+
+
+def test_failed_save_removes_stored_pdf(app, monkeypatch):
+    from app import services
+
+    creator = Session(app, "creator1")
+    with app.app_context():
+        storage = services.get_storage()
+        stored = []
+        put = storage.put
+        storage.put = lambda data: stored.append(put(data)) or stored[-1]
+        removed = []
+        storage.delete = removed.append
+
+        def broken(*args, **kw):
+            raise RuntimeError("database down")
+
+        monkeypatch.setattr(services, "create_draft", broken)
+        with open(os.path.join(SAMPLES, "sample_1_digital.pdf"), "rb") as handle:
+            data = handle.read()
+        with pytest.raises(RuntimeError):
+            services.create_from_pdf(User.query.filter_by(username="creator1").first(), data, "x.pdf")
+        assert removed == stored and len(stored) == 1
